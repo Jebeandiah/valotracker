@@ -1,29 +1,35 @@
-import { pgTable, text, timestamp , primaryKey, integer} from "drizzle-orm/pg-core"
+import { pgTable, text, boolean, timestamp ,smallint, uuid,primaryKey} from "drizzle-orm/pg-core"
 
 export const players = pgTable('players', {
-  puuid:      text('puuid').primaryKey(),  // internal ID, never changes
+  puuid:      uuid('puuid').primaryKey(),  // internal ID, never changes
   name:       text('name').notNull(),      // display name
   tag:        text('tag').notNull(), 
-  region:        text('region').notNull(),
-  currentMatch: text('currentMatch'),        // e.g. "NA1"
-  lastUpdated: timestamp('last_updated'),    // for your staleness check
+  region_id:        smallint('region_id').notNull(),
+  front_match_id: uuid('front_match_id'),        // e.g. "NA1"
+  lower_match_id: uuid('lower_match_id'),        // e.g. "NA1"
+  pickup_index: smallint('pickup_index').notNull(), 
+  update_count: smallint('update_count').notNull(),
+  is_updating: boolean('is_updating').notNull(),// for tracking which matches have been picked up
+  last_updated: timestamp('last_updated').notNull(),    // for your staleness check
 })
 
 export const matchPlayers = pgTable('player_matches', {
-  puuid: text('puuid'),
-  match_id: text('match_id'),
-  team_id: text('team_id').notNull(),
-  agent: text('agent').notNull(),
-  kills: integer('kills').notNull(),
-  deaths: integer('deaths').notNull(),
-  assists: integer('assists').notNull(),
+  puuid: uuid('puuid'),
+  match_id: uuid('match_id'),
+  team_id: boolean('team_id').notNull(),
+  agent_id: smallint('agent_id').notNull(),
+  kills: smallint('kills').notNull(),
+  deaths: smallint('deaths').notNull(),
+  assists: smallint('assists').notNull(),
 }
 , (table) => [primaryKey({ columns: [table.puuid, table.match_id] })]);
 
 export const matches = pgTable('matches', {
-  match_id: text('match_id').primaryKey(),
-  red_d_wins: integer('red_d_wins').notNull(),
-  blue_d_wins: integer('blue_d_wins').notNull(),
-  red_a_wins: integer('red_a_wins').notNull(),
-  blue_a_wins: integer('blue_a_wins').notNull(),
+  match_id: uuid('match_id').primaryKey(),
+  season_id: smallint('season_id').notNull(),
+  map_id: smallint('map_id').notNull(),
+  red_d_wins: smallint('red_d_wins').notNull(),
+  blue_d_wins: smallint('blue_d_wins').notNull(),
+  red_a_wins: smallint('red_a_wins').notNull(),
+  blue_a_wins: smallint('blue_a_wins').notNull(),
 })

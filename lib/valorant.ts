@@ -9,10 +9,13 @@ const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
 let requestQueue = Promise.resolve()
 
-async function henrikFetch<T>(path: string): Promise<HenrikResponse<T>> {
+async function henrikFetch<T>(path: string, timeoutStart = new Date()): Promise<HenrikResponse<T>> {
   // chain onto the existing queue — waits for previous request to finish
   const result = await (requestQueue = requestQueue.then(async () => {
     while (true) {
+      if(Date.now() - timeoutStart.getTime() >= 4 * 60 * 1000) {
+        throw new Error('Jeb: function timeout')
+      }
 // inside henrikFetch:
       const res = await fetch(`${BASE_URL}${path}`, {
         headers: { Authorization: API_KEY },
@@ -22,7 +25,7 @@ async function henrikFetch<T>(path: string): Promise<HenrikResponse<T>> {
       if (res.status === 429) {
         
         console.log(`Rate limited, waiting `)
-        await sleep(2000)
+        await sleep(3000)
         continue
       }
 
@@ -38,19 +41,25 @@ async function henrikFetch<T>(path: string): Promise<HenrikResponse<T>> {
 }
 
 // ---- exports ----
-interface Account {
+export interface Account {
   puuid: string
   name: string
   tag: string
   region: string
 }
 export async function getAccount(name: string, tag: string) {
-  return henrikFetch<Account>(`/valorant/v2/account/${name}/${tag}`)
+  try {
+  return (await henrikFetch<Account>(`/valorant/v2/account/${name}/${tag}`)).data
+  }
+  catch (err) {
+    return null;
+  }
 }
-interface Match {
+export interface Match {
   metadata: {
     match_id: string
     map: { name: string }
+    season: { short: string }
   }
   players: {
     puuid: string
@@ -72,6 +81,22 @@ interface Match {
     winning_team: string
   }[]
 }
-export async function getMatchlist(puuid: string, region: string, start: number) {
-  return henrikFetch<Match[]>(`/valorant/v4/by-puuid/matches/${region}/pc/${puuid}?mode=competitive&size=10&start=${start}`)
+export async function getMatchlist(puuid: string, region: string, start: number,timeoutStart: Date, size: number = 10) {
+  while (true) {
+    try {
+      const res = await henrikFetch<Match[]>(
+        `/valorant/v4/by-puuid/matches/${region}/pc/${puuid}?mode=competitive&size=${size}&start=${start}`, timeoutStart
+      )
+      return res.data ?? []
+
+    } catch (err: any) {
+      if (err.message.includes('404')) {
+        return []  // no more matches — return empty array
+      }
+      // any other error — wait and retry
+      console.error(`getMatchlist error: ${err.message}, retrying...`)
+      await sleep(3000)
+      continue
+    }
+  }
 }
