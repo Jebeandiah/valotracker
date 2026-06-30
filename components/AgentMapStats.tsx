@@ -17,7 +17,7 @@ function WinRateCell({
   side: "atk" | "def"
 }) {
   if (value === null) {
-    return <span className="text-zinc-600 text-xs font-mono">—</span>
+    return <span className="text-zinc-600 text-xs font-mono w-full block">—</span>
   }
 
   const barColor = side === "atk" ? "bg-red-500" : "bg-blue-400"
@@ -25,7 +25,7 @@ function WinRateCell({
 
   return (
     <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 w-full">
-      {/* Responsive Win Rate Bar - dynamic fluid sizing across mobile devices */}
+      {/* Visual Tracking Bar - fluid layouts across mobile form factors */}
       <div className="w-8 xs:w-12 sm:w-20 h-1 bg-zinc-800/80 rounded-full overflow-hidden flex-shrink-0">
         <div
           className={`h-full rounded-full ${barColor} opacity-85`}
@@ -33,7 +33,7 @@ function WinRateCell({
         />
       </div>
       
-      {/* Precise Numerical Percentage */}
+      {/* Precise Percentage */}
       <span className={`text-xs sm:text-sm font-bold font-mono ${valueColor} flex-shrink-0`}>
         {value}%
       </span>
@@ -47,15 +47,20 @@ function AgentRow({ agent }: { agent: AgentStat }) {
   const defValue = winRate(agent.def_rounds_won, agent.def_rounds_played)
 
   return (
-    <div className="grid grid-cols-[110px_1fr_1fr] sm:grid-cols-[150px_1fr_1fr] items-center px-2 sm:px-4 py-1.5 hover:bg-zinc-900/30 rounded border border-transparent hover:border-zinc-800/30 transition-colors gap-2 sm:gap-4">
-      <div className="text-xs font-medium text-zinc-400 truncate pl-2 sm:pl-4 border-l border-zinc-800">
+    <div className="flex items-center px-2 sm:px-4 py-1.5 hover:bg-zinc-900/30 rounded border border-transparent hover:border-zinc-800/30 transition-colors gap-2 sm:gap-4">
+      {/* Fixed-width label area matching map row spacing constraints */}
+      <div className="w-[120px] sm:w-[160px] flex-shrink-0 text-xs font-medium text-zinc-400 truncate pl-4 sm:pl-5 border-l border-zinc-800">
         {agentName}
       </div>
-      <div className="min-w-0 w-full">
-        <WinRateCell value={atkValue} side="atk" />
-      </div>
-      <div className="min-w-0 w-full">
-        <WinRateCell value={defValue} side="def" />
+
+      {/* Symmetric, isolated metrics grid layout */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-4 w-full min-w-0">
+        <div className="min-w-0">
+          <WinRateCell value={atkValue} side="atk" />
+        </div>
+        <div className="min-w-0">
+          <WinRateCell value={defValue} side="def" />
+        </div>
       </div>
     </div>
   )
@@ -71,11 +76,12 @@ function MapGroupSection({ group }: { group: MapGroup }) {
       {/* Map Row Header */}
       <div
         onClick={() => setIsOpen(!isOpen)}
-        className="grid grid-cols-[110px_1fr_1fr] sm:grid-cols-[150px_1fr_1fr] items-center px-2 sm:px-4 py-3 bg-zinc-900/40 hover:bg-zinc-900/70 transition-colors cursor-pointer select-none gap-2 sm:gap-4"
+        className="flex items-center px-2 sm:px-4 py-3 bg-zinc-900/40 hover:bg-zinc-900/70 transition-colors cursor-pointer select-none gap-2 sm:gap-4"
       >
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+        {/* Fixed-width label area with toggle arrow */}
+        <div className="w-[120px] sm:w-[160px] flex-shrink-0 flex items-center gap-1.5 sm:gap-2 min-w-0">
           <span
-            className={`text-zinc-500 text-[10px] w-3 transition-transform duration-200 ${
+            className={`text-zinc-500 text-[9px] w-3 transition-transform duration-200 flex-shrink-0 ${
               isOpen ? "rotate-90" : ""
             }`}
           >
@@ -85,11 +91,15 @@ function MapGroupSection({ group }: { group: MapGroup }) {
             {group.map_name}
           </span>
         </div>
-        <div className="min-w-0 w-full">
-          <WinRateCell value={atkValue} side="atk" />
-        </div>
-        <div className="min-w-0 w-full">
-          <WinRateCell value={defValue} side="def" />
+
+        {/* Symmetric metrics grid matching layout */}
+        <div className="grid grid-cols-2 gap-2 sm:gap-4 w-full min-w-0">
+          <div className="min-w-0">
+            <WinRateCell value={atkValue} side="atk" />
+          </div>
+          <div className="min-w-0">
+            <WinRateCell value={defValue} side="def" />
+          </div>
         </div>
       </div>
 
@@ -136,11 +146,13 @@ export default function AgentMapStats({ mapGroups }: { mapGroups: MapGroup[] }) 
         </div>
       </div>
 
-      {/* Responsive Grid Table Headers */}
-      <div className="grid grid-cols-[110px_1fr_1fr] sm:grid-cols-[150px_1fr_1fr] text-zinc-500 text-[9px] sm:text-[10px] uppercase tracking-wider px-2 sm:px-4 mb-1 font-bold gap-2 sm:gap-4">
-        <div className="pl-5">Map / Agent</div>
-        <div>Atk Win Rate</div>
-        <div>Def Win Rate</div>
+      {/* Global Table Header Row styled identically */}
+      <div className="flex items-center text-zinc-500 text-[9px] sm:text-[10px] uppercase tracking-wider px-2 sm:px-4 mb-1 font-bold gap-2 sm:gap-4">
+        <div className="w-[120px] sm:w-[160px] flex-shrink-0 pl-5">Map / Agent</div>
+        <div className="grid grid-cols-2 gap-2 sm:gap-4 w-full min-w-0">
+          <div>Atk Win Rate</div>
+          <div>Def Win Rate</div>
+        </div>
       </div>
 
       {/* Dynamic Accordion list */}
