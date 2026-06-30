@@ -136,13 +136,13 @@ export default function AgentMapStats({ mapGroups }: { mapGroups: MapGroup[] }) 
   return (
     <div className="space-y-4 font-mono select-none">
       {/* Title block */}
-      <div className="border-b border-zinc-800 pb-4 mb-4">
-        <p className="text-zinc-600 text-[10px] uppercase tracking-widest font-bold mb-1">
+     <div className="border-b border-zinc-800 pb-4 mb-4">
+        {/* <p className="text-zinc-600 text-[10px] uppercase tracking-widest font-bold mb-1">
           Performance Matrix
-        </p>
+        </p> */}
         <div className="flex items-center justify-between">
           <h2 className="text-zinc-100 text-base sm:text-lg font-semibold tracking-tight">
-            Map Stats &amp; Agent Breakdown
+            Map &amp; Agent WR Breakdown
           </h2>
         </div>
       </div>
