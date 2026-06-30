@@ -82,7 +82,7 @@ function AgentRow({ agent }: { agent: AgentStat }) {
 
 function MapGroupSection({ group }: { group: MapGroup }) {
   const [isOpen, setIsOpen] = useState(false)
-  const atkValue = winRate(group.atk_rounds_won, group.def_rounds_played)
+  const atkValue = winRate(group.atk_rounds_won, group.atk_rounds_played)
   const defValue = winRate(group.def_rounds_won, group.def_rounds_played)
   const totalGames = group.total_games
 
