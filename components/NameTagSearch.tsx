@@ -35,7 +35,6 @@ export function NameTagSearch() {
     }
   }
 
-  // Allow triggering search when pressing the "Enter" key inside either input
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
       handleSearch()
@@ -44,18 +43,23 @@ export function NameTagSearch() {
 
   return (
     <div className="w-full max-w-md mx-auto p-4 bg-zinc-900/40 border border-zinc-800/80 rounded-lg shadow-xl font-mono">
-      <div className="flex flex-col sm:flex-row items-stretch gap-2">
+      {/* Unified Responsive Layout Container: 
+        - Mobile: Uses an explicit grid to lock everything cleanly on one line.
+        - Desktop (sm+): Adjusts into a flexible flex row layout.
+      */}
+      <div className="grid grid-cols-[1fr_auto_65px_auto] sm:flex sm:flex-row items-stretch gap-1.5 sm:gap-2">
+        
         {/* Name Input */}
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder="Name"
-          className="flex-1 px-4 py-2 bg-zinc-950 border border-zinc-800 rounded text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500 text-sm font-medium transition-colors"
+          className="w-full px-2.5 sm:px-4 py-2 bg-zinc-950 border border-zinc-800 rounded text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500 text-xs sm:text-sm font-medium transition-colors"
         />
 
-        {/* Separator block */}
-        <div className="hidden sm:flex items-center text-zinc-600 font-bold text-lg px-1 select-none">
+        {/* Separator block (# symbol) - padded uniformly across viewports */}
+        <div className="flex items-center text-zinc-600 font-bold text-base sm:text-lg px-1 select-none">
           #
         </div>
 
@@ -66,16 +70,16 @@ export function NameTagSearch() {
           onKeyDown={handleKeyDown}
           placeholder="Tag"
           maxLength={5}
-          className="w-full sm:w-24 px-4 py-2 bg-zinc-950 border border-zinc-800 rounded text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500 text-sm font-medium transition-colors"
+          className="w-full sm:w-20 px-2 sm:px-3 py-2 bg-zinc-950 border border-zinc-800 rounded text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500 text-xs sm:text-sm font-medium transition-colors text-center sm:text-left"
         />
 
-        {/* Action Button */}
+        {/* Action Button - Always locked inside the row */}
         <button
           onClick={handleSearch}
           disabled={loading}
-          className="px-5 py-2 bg-zinc-100 hover:bg-zinc-200 disabled:bg-zinc-800 text-zinc-950 disabled:text-zinc-600 rounded text-sm font-bold tracking-wide transition-all active:scale-[0.98] cursor-pointer disabled:cursor-not-allowed"
+          className="px-3 sm:px-5 py-2 bg-zinc-100 hover:bg-zinc-200 disabled:bg-zinc-800 text-zinc-950 disabled:text-zinc-600 rounded text-xs sm:text-sm font-bold tracking-wide transition-all active:scale-[0.98] cursor-pointer disabled:cursor-not-allowed flex-shrink-0"
         >
-          {loading ? 'Searching...' : 'Search'}
+          {loading ? '...' : 'Search'}
         </button>
       </div>
 

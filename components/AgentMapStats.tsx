@@ -24,9 +24,9 @@ function WinRateCell({
   const valueColor = value >= 50 ? "text-zinc-100" : "text-zinc-500"
 
   return (
-    <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-      {/* Visual metric tracking bar: hidden on tiny viewports, small on mobile, grows on desktop */}
-      <div className="hidden xs:block w-10 sm:w-20 h-1 bg-zinc-800/80 rounded-full overflow-hidden flex-shrink-0">
+    <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 w-full">
+      {/* Responsive Win Rate Bar - dynamic fluid sizing across mobile devices */}
+      <div className="w-8 xs:w-12 sm:w-20 h-1 bg-zinc-800/80 rounded-full overflow-hidden flex-shrink-0">
         <div
           className={`h-full rounded-full ${barColor} opacity-85`}
           style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
@@ -34,7 +34,7 @@ function WinRateCell({
       </div>
       
       {/* Precise Numerical Percentage */}
-      <span className={`text-xs sm:text-sm font-bold font-mono ${valueColor}`}>
+      <span className={`text-xs sm:text-sm font-bold font-mono ${valueColor} flex-shrink-0`}>
         {value}%
       </span>
     </div>
@@ -47,14 +47,14 @@ function AgentRow({ agent }: { agent: AgentStat }) {
   const defValue = winRate(agent.def_rounds_won, agent.def_rounds_played)
 
   return (
-    <div className="grid grid-cols-[110px_1fr_1fr] sm:grid-cols-[150px_1fr_1fr] items-center px-2 sm:px-4 py-1.5 hover:bg-zinc-900/30 rounded border border-transparent hover:border-zinc-800/30 transition-colors gap-2">
+    <div className="grid grid-cols-[110px_1fr_1fr] sm:grid-cols-[150px_1fr_1fr] items-center px-2 sm:px-4 py-1.5 hover:bg-zinc-900/30 rounded border border-transparent hover:border-zinc-800/30 transition-colors gap-2 sm:gap-4">
       <div className="text-xs font-medium text-zinc-400 truncate pl-2 sm:pl-4 border-l border-zinc-800">
         {agentName}
       </div>
-      <div className="min-w-0">
+      <div className="min-w-0 w-full">
         <WinRateCell value={atkValue} side="atk" />
       </div>
-      <div className="min-w-0">
+      <div className="min-w-0 w-full">
         <WinRateCell value={defValue} side="def" />
       </div>
     </div>
@@ -68,10 +68,10 @@ function MapGroupSection({ group }: { group: MapGroup }) {
 
   return (
     <div className="border border-zinc-800/60 rounded-lg bg-zinc-900/10 overflow-hidden shadow-sm">
-      {/* Map Row Header trigger */}
+      {/* Map Row Header */}
       <div
         onClick={() => setIsOpen(!isOpen)}
-        className="grid grid-cols-[110px_1fr_1fr] sm:grid-cols-[150px_1fr_1fr] items-center px-2 sm:px-4 py-3 bg-zinc-900/40 hover:bg-zinc-900/70 transition-colors cursor-pointer select-none gap-2"
+        className="grid grid-cols-[110px_1fr_1fr] sm:grid-cols-[150px_1fr_1fr] items-center px-2 sm:px-4 py-3 bg-zinc-900/40 hover:bg-zinc-900/70 transition-colors cursor-pointer select-none gap-2 sm:gap-4"
       >
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <span
@@ -85,15 +85,15 @@ function MapGroupSection({ group }: { group: MapGroup }) {
             {group.map_name}
           </span>
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 w-full">
           <WinRateCell value={atkValue} side="atk" />
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 w-full">
           <WinRateCell value={defValue} side="def" />
         </div>
       </div>
 
-      {/* Accordion Nested Agent Breakdown list */}
+      {/* Accordion Nested Agent Breakdown */}
       {isOpen && (
         <div className="bg-zinc-950/40 border-t border-zinc-900 px-1 sm:px-2 py-2">
           {group.agents.length === 0 ? (
@@ -136,8 +136,8 @@ export default function AgentMapStats({ mapGroups }: { mapGroups: MapGroup[] }) 
         </div>
       </div>
 
-      {/* Responsive Structural Columns Header */}
-      <div className="grid grid-cols-[110px_1fr_1fr] sm:grid-cols-[150px_1fr_1fr] text-zinc-500 text-[9px] sm:text-[10px] uppercase tracking-wider px-2 sm:px-4 mb-1 font-bold gap-2">
+      {/* Responsive Grid Table Headers */}
+      <div className="grid grid-cols-[110px_1fr_1fr] sm:grid-cols-[150px_1fr_1fr] text-zinc-500 text-[9px] sm:text-[10px] uppercase tracking-wider px-2 sm:px-4 mb-1 font-bold gap-2 sm:gap-4">
         <div className="pl-5">Map / Agent</div>
         <div>Atk Win Rate</div>
         <div>Def Win Rate</div>
