@@ -25,7 +25,8 @@ export const MAP_TO_ID: Record<string, number> = {
   'Icebox':   9,
   'Sunset':     10,
   'Split':    11,
-  'Haven': 12
+  'Haven': 12,
+  'Summit':13
 }
 
 // reverse map — generated automatically so you don't maintain two lists
