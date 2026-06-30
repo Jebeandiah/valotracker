@@ -2,8 +2,7 @@
 
 import { useState } from "react"
 import { ID_TO_AGENT } from "@/lib/valorantmappings"
-import type { MapGroup, AgentStat } from "../app/player/[name]/[tag]/page" // Adjust this import path to match your file structure
-import SeasonSelect from "./SeasonSelect"
+import type { MapGroup, AgentStat } from "@/lib/playerstats/statscache" // Adjust this import path to match your file structure
 
 function winRate(won: number, played: number) {
   if (played === 0) return null
@@ -129,6 +128,7 @@ function MapSection({ mapGroup }: { mapGroup: MapGroup }) {
 }
 
 export default function AgentMapStats({ mapGroups }: { mapGroups: MapGroup[] }) {
+  
   if (mapGroups.length === 0) {
     return (
       <p className="text-zinc-600 text-sm font-mono">

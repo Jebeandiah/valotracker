@@ -1,6 +1,6 @@
 "use client"
 import { useState } from 'react'
-import { tryUpdatePlayer } from '@/lib/db/players'
+import { tryUpdatePlayer } from '@/lib/db/playeractions'
 import { useRouter } from 'next/navigation'
 export function NameTagSearch() {
   const [name, setName] = useState('')

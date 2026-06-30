@@ -1,22 +1,93 @@
-"use server";
+"use server"
+
 import { after } from 'next/server'
 
 import { db } from "@/lib/db/drizzle";
-import { eq, and, sql, ilike } from 'drizzle-orm'
+import { eq, and, sql, ilike, asc } from 'drizzle-orm'
 import { players, matchPlayers,matches } from "@/lib/db/schema";
 import { Account, getAccount, getMatchlist, Match } from "../valorant";
 import { AGENT_TO_ID, ID_TO_REGION, MAP_TO_ID, REGION_TO_ID , EPISODE_TO_ID} from "../valorantmappings";
+import {  revalidateTag, updateTag } from 'next/cache';
+import { getCachedStats } from '../playerstats/statscache';
+// import "server-only";
+// "server-only"
 
-export async function getPlayer(name: string, tag: string) {
-  const [player] = await db
-    .select()
-    .from(players)
-    .where(and(ilike(players.name, name), ilike(players.tag, tag)))
-    .limit(1)
+// lib/db/playerqueries.ts
 
-  return player ?? null  // returns player if found, null if not
+
+export async function updateAllStalePlayers() {
+  console.log("[Bulk Update] Fetching list of players last updated over 25 days ago...");
+
+  try {
+    // 1. Get the list of stale player keys using the original query structure (oldest first)
+    // We only select the identifier (puuid) so we don't hold wide table locks or operate on stale states
+    const candidatePlayers = await db
+      .select({
+        puuid: players.puuid,
+        name: players.name,
+        tag: players.tag,
+      })
+      .from(players)
+      .where(
+        // Only pull candidates that aren't locked right now
+          sql`${players.last_updated} < NOW() - INTERVAL '25 days'`
+        
+      )
+      .orderBy(asc(players.last_updated)); // Strict oldest to newest processing intent
+
+    if (candidatePlayers.length === 0) {
+      console.log("[Bulk Update] No stale players found matching the criteria.");
+      return;
+    }
+
+    console.log(`[Bulk Update] Found ${candidatePlayers.length} candidate profiles. Commencing targeted sequential locking...`);
+    let processedCount = 0;
+
+    // 2. Go through the candidates sequentially and attempt to lock them one by one
+    for (const candidate of candidatePlayers) {
+      try {
+        // Attempt an atomic lock strictly on this player's row
+        const [lockedPlayer] = await db
+          .update(players)
+          .set({
+            is_updating: true,
+            last_updated: new Date(), // Push timestamp forward immediately so other bulk/cron intervals don't target it
+          })
+          .where(
+            and(
+              eq(players.puuid, candidate.puuid),
+               sql`${players.last_updated} < NOW() - INTERVAL '25 days'`
+                // Crucial: ensures another worker hasn't locked them since step 1
+            )
+          )
+          .returning();
+
+        // Race condition mitigation: if lockedPlayer is undefined, someone else won the lock or 
+        // a frontend polling trigger kicked off an update for them. Skip cleanly.
+        if (!lockedPlayer) {
+          console.log(`[Bulk Update] Skipping ${candidate.name}#${candidate.tag} (Row locked by another process).`);
+          continue;
+        }
+
+        console.log(`[Bulk Update] Safely locked & processing individual: ${lockedPlayer.name}#${lockedPlayer.tag}`);
+        
+        // 3. Execute the player data update action safely isolated
+        await updateExistingPlayerMatches(lockedPlayer, new Date());
+        processedCount++;
+
+      } catch (playerErr) {
+        console.error(`[Bulk Update] Processing error for ${candidate.name}#${candidate.tag}:`, playerErr);
+        
+        // RECOVERY: Unlock this single row if the core fetch process fails or errors out
+       
+      }
+    }
+
+    console.log(`[Bulk Update] Batch sequence complete. Handled ${processedCount} out of ${candidatePlayers.length} candidates.`);
+  } catch (globalErr) {
+    console.error("[Bulk Update] Batch loop runtime exception:", globalErr);
+  }
 }
-
 
 export async function tryUpdatePlayer(name: string, tag: string) {
   // console.error("what")
@@ -24,7 +95,7 @@ export async function tryUpdatePlayer(name: string, tag: string) {
   let realName =''
   let realTag =''
   let timeoutStart = new Date()
-  console.error(p)
+  // console.error(p)
 
   if(p.length>0) {
 
@@ -46,16 +117,15 @@ export async function tryUpdatePlayer(name: string, tag: string) {
     )
   )
   .returning();
-    console.error("tried to start updating real player 1")
+    // console.error("tried to start updating real player 1")
 
     if(!player) {
       return {realName, realTag,};
     }
-    console.error("tried to start updating real player")
-    after(async () => {
+    // console.error("tried to start updating real player")
       await updateExistingPlayerMatches(player, timeoutStart)
 
-  })
+
          return {realName, realTag,};
 
   }
@@ -75,15 +145,13 @@ export async function tryUpdatePlayer(name: string, tag: string) {
     
 
   const player = await updatePlayerMatches(newPlayer.puuid, account.region, newPlayer.front_match_id, newPlayer.lower_match_id, newPlayer.pickup_index,timeoutStart, 10);
-after(async () => {
   await updateExistingPlayerMatches(player, timeoutStart)
- } )
+ 
       return {realName, realTag,};
   }
 
-async function updateExistingPlayerMatches(player: any, timeoutStart:Date) {
-  
-
+export async function updateExistingPlayerMatches(player: any, timeoutStart:Date) {
+  after(async () => {
   await updatePlayerMatches(
     player.puuid,
     ID_TO_REGION[player.region_id],
@@ -92,10 +160,11 @@ async function updateExistingPlayerMatches(player: any, timeoutStart:Date) {
     player.pickup_index,
     timeoutStart// ✅ picks up where first call left off
   )
-  console.error(player.pickup_index)
+  // console.error(player.pickup_index)
   await db.update(players)
     .set({ is_updating: false })
     .where(eq(players.puuid, player.puuid))
+})
 }
   
 
@@ -108,7 +177,7 @@ export async function addNewPlayer(account:Account) {
             front_match_id: null,
             lower_match_id: null,
             pickup_index: 0,
-            update_count: 0,
+            new_matches_count: 0,
             is_updating: true,
          last_updated: new Date(), 
           }).onConflictDoNothing({ target: players.puuid }).returning()
@@ -121,11 +190,22 @@ async function updatePlayerMatches(puuid: string, region: string, frontMatchId:s
   let index = pickupIndex;
   let matchesToReq = 10;
   let updatedPlayer =null;
+  let newMatchesCount =0;
   async function updatePlayer() {
+  
+
+    // revalidateTag(puuid, 'max');
 
     [updatedPlayer] = await db.update(players)
-    .set({ front_match_id: frontMatchId, lower_match_id: lowerMatchId, pickup_index: index, update_count: sql`${players.update_count} + 1`})
+    .set({ front_match_id: frontMatchId, lower_match_id: lowerMatchId, pickup_index: index, 
+      new_matches_count: newMatchesCount
+      })
     .where(eq(players.puuid, puuid)).returning();
+    console.log("BUSTING WITH:", JSON.stringify(puuid))    
+    revalidateTag(puuid, {expire:0}) 
+    // await getCachedStats(puuid);
+    // revalidateTag(puuid, { expire: 0 })
+    // revalidateTag(puuid, 'max')
     // console.error(updatedPlayer.pickup_index)
   }
   async function isFinished() {  
@@ -138,25 +218,34 @@ async function updatePlayerMatches(puuid: string, region: string, frontMatchId:s
   }
 
 while (count >index || count===0) {
-  console.error(index)
+  // console.error(index)
 
   let matchlist:Match[] =[];
   try {
   matchlist  = await getMatchlist(puuid, region, index, timeoutStart, matchesToReq);
   } catch (err) {
-    updatePlayer();
+    await updatePlayer();
     return updatedPlayer;
   }
   if(matchlist.length===0) {
-    if(await isFinished()) return updatePlayer;
+    if(await isFinished()) return updatedPlayer;
     continue;
   }  
   for (const match of matchlist) {
     if(match.metadata.match_id === lowerMatchId) {
-      if (await isFinished()) return updatePlayer;
+      if (await isFinished()) return updatedPlayer;
       break;
     }
     await updateMatch(match);
+    // updateTag(puuid);
+    newMatchesCount++;
+    // await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/cache/clear`, {
+    //   method: 'POST',
+    //   headers: { 'Content-Type': 'application/json' },
+    //   body: JSON.stringify({ puuid }),
+    // }).catch(err => console.error("Cache purge failed:", err));
+    // revalidateTag(puuid, {expire:0})
+    // console.error("updateing tag")
     index++;
 
     if (index ===1) {
@@ -196,7 +285,7 @@ async function updateMatch(match:Match) {
       }
       // console.error(`tried to add map ${match.metadata.map.name}`)
       // console.error(`adding match from episode ${match.metadata.season.short} to ${EPISODE_TO_ID(match.metadata.season.short)}`)
-      await db.insert(matches).values({
+      const [row] = await db.insert(matches).values({
             match_id: match.metadata.match_id,
             season_id: EPISODE_TO_ID(match.metadata.season.short),
             map_id:MAP_TO_ID[match.metadata.map.name] ,
@@ -205,15 +294,18 @@ async function updateMatch(match:Match) {
             blue_a_wins,
             blue_d_wins,
           })
-          .onConflictDoNothing()  // skip if match already exists
-          
+          .onConflictDoNothing().returning({insertedIndex: matches.match_index })  // skip if match already exists
+        
+      if(!row) {
+        return
+      }
       for (const player of match.players) {
 
         // map Henrik fields to your schema
         const result = await db.insert(matchPlayers)
           .values({
             puuid:    player.puuid,
-            match_id: match.metadata.match_id,
+            match_index: row.insertedIndex,
             team_id:  player.team_id==="Red",
             agent_id: AGENT_TO_ID[player.agent.name],
             kills:    player.stats.kills,

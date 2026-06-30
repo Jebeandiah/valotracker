@@ -1,4 +1,4 @@
-import { pgTable, text, boolean, timestamp ,smallint, uuid,primaryKey} from "drizzle-orm/pg-core"
+import { pgTable, text, serial, boolean, integer, timestamp ,smallint, uuid,primaryKey} from "drizzle-orm/pg-core"
 
 export const players = pgTable('players', {
   puuid:      uuid('puuid').primaryKey(),  // internal ID, never changes
@@ -8,24 +8,25 @@ export const players = pgTable('players', {
   front_match_id: uuid('front_match_id'),        // e.g. "NA1"
   lower_match_id: uuid('lower_match_id'),        // e.g. "NA1"
   pickup_index: smallint('pickup_index').notNull(), 
-  update_count: smallint('update_count').notNull(),
+  new_matches_count: smallint('new_matches_count').notNull(),
   is_updating: boolean('is_updating').notNull(),// for tracking which matches have been picked up
   last_updated: timestamp('last_updated').notNull(),    // for your staleness check
 })
 
 export const matchPlayers = pgTable('player_matches', {
   puuid: uuid('puuid'),
-  match_id: uuid('match_id'),
+  match_index: integer('match_index'),
   team_id: boolean('team_id').notNull(),
   agent_id: smallint('agent_id').notNull(),
   kills: smallint('kills').notNull(),
   deaths: smallint('deaths').notNull(),
   assists: smallint('assists').notNull(),
 }
-, (table) => [primaryKey({ columns: [table.puuid, table.match_id] })]);
+, (table) => [primaryKey({ columns: [table.puuid, table.match_index] })]);
 
 export const matches = pgTable('matches', {
-  match_id: uuid('match_id').primaryKey(),
+  match_id: uuid('match_id').unique(),
+  match_index: serial('match_index').primaryKey(),
   season_id: smallint('season_id').notNull(),
   map_id: smallint('map_id').notNull(),
   red_d_wins: smallint('red_d_wins').notNull(),
