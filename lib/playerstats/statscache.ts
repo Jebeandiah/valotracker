@@ -52,22 +52,30 @@ export async function getCachedStats (puuid: any) {
   .innerJoin(matches, eq(matchPlayers.match_index, matches.match_index))
   .where(eq(matchPlayers.puuid, puuid))
   .orderBy(desc(matches.season_id));
-    const rawStats = await db
-    .select({
-      season_id: matches.season_id,
-      agent_id: matchPlayers.agent_id,
-      map_id: matches.map_id,
-      games: sql<string>`count(distinct ${matches.match_id})`,
-      atk_rounds_won: sql<string>`sum(CASE WHEN ${matchPlayers.team_id} = true THEN ${matches.red_a_wins} ELSE ${matches.blue_a_wins} END)`,
+    
+const rawStats = await db
+  .select({
+    season_id: matches.season_id,
+    agent_id: matchPlayers.agent_id,
+    map_id: matches.map_id,
+    games: sql<number>`count(distinct ${matches.match_id})`, // Cast to number directly here if possible
+  atk_rounds_won: sql<string>`sum(CASE WHEN ${matchPlayers.team_id} = true THEN ${matches.red_a_wins} ELSE ${matches.blue_a_wins} END)`,
       atk_rounds_played: sql<string>`sum(CASE WHEN ${matchPlayers.team_id} = true THEN ${matches.red_a_wins} + ${matches.blue_d_wins} ELSE ${matches.blue_a_wins} + ${matches.red_d_wins} END)`,
       def_rounds_won: sql<string>`sum(CASE WHEN ${matchPlayers.team_id} = true THEN ${matches.red_d_wins} ELSE ${matches.blue_d_wins} END)`,
       def_rounds_played: sql<string>`sum(CASE WHEN ${matchPlayers.team_id} = true THEN ${matches.red_d_wins} + ${matches.blue_a_wins} ELSE ${matches.blue_d_wins} + ${matches.red_a_wins} END)`,
-    })
-    .from(matchPlayers)
-    .innerJoin(matches, eq(matchPlayers.match_index, matches.match_index))
-    .where(eq(matchPlayers.puuid, puuid))
-    .groupBy(matchPlayers.agent_id, matches.map_id, matches.season_id)
-
+    
+    // ... rest of your select fields
+  })
+  .from(matchPlayers)
+  .innerJoin(matches, eq(matchPlayers.match_index, matches.match_index))
+  .where(eq(matchPlayers.puuid, puuid))
+  .groupBy(matchPlayers.agent_id, matches.map_id, matches.season_id)
+  // 🔥 Add this orderby: sorts by season/map groups, and ranks the highest-played agent first
+  .orderBy(
+    desc(matches.season_id), 
+    desc(matches.map_id), 
+    desc(sql`count(distinct ${matches.match_id})`)
+  );
   // Transform and aggregate data by map
   const seasons = seasonIDs.map(s=>s.season)
   const mapGroupsRecord: Record<string, MapGroup> = {}
@@ -114,10 +122,12 @@ export async function getCachedStats (puuid: any) {
       def_rounds_played: defPlayed,
     })
   }
-
+  // for (const group of Object.values(mapGroupsRecord)) {
+  //    group.agents.sort((a,b)=> b.games-a.games)
+  // }
   // Sort maps alphabetically
   const formattedStats = Object.values(mapGroupsRecord).sort((a, b) =>
-    a.map_name.localeCompare(b.map_name)
+    b.total_games-a.total_games
   )
     return {seasons:seasons, formattedStats:formattedStats}
   

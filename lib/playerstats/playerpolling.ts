@@ -6,10 +6,9 @@ import { invalidatePlayerCache } from './statscache'
 
 export function usePlayerPolling(
   puuid: string,
-  initialNewMatchesCount: number
 ) {
   const router = useRouter();
-  const lastCount = useRef(initialNewMatchesCount);
+  const lastCount = useRef(0);
   const isFirstRef = useRef(true); 
 
   useEffect(() => {

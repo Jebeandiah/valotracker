@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { tryUpdatePlayer } from '@/lib/db/playeractions'
 import { useRouter } from 'next/navigation'
 
@@ -10,7 +10,11 @@ export function NameTagSearch() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const router = useRouter()
-
+   useLayoutEffect(() => {
+    return () => {
+      setLoading(false);
+    }
+  }, [])
   async function handleSearch() {
     if (!name || !tag) {
       setError('Please enter both a name and tag')

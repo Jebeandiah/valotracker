@@ -18,7 +18,7 @@ export default function PlayerStatsClient({
   seasons,
   allStats,
 }: PlayerStatsClientProps) {
-  usePlayerPolling(player.puuid, player.new_matches_count);
+  usePlayerPolling(player.puuid);
   const [selectedSeason, setSelectedSeason] = useState<number>(
     seasons[0]
   );
