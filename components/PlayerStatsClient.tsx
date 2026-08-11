@@ -96,15 +96,17 @@ export default function PlayerStatsClient({
 // );
   return (
     <>
-      <h1 className="flex items-center justify-between text-zinc-100 text-2xl font-bold font-mono mb-8">
-        {`${player.name}#${player.tag}`}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-8">
+        <h1 className="text-zinc-100 text-2xl font-bold font-mono truncate">
+          {`${player.name}#${player.tag}`}
+        </h1>
 
         <SeasonSelect
           options={seasons}
           selected={selectedSeasons}
           onChange={setSelectedSeasons}
         />
-      </h1>
+      </div>
 
       <AgentMapStats mapGroups={filteredStats} />
     </>
