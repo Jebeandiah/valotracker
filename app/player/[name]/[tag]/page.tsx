@@ -33,17 +33,18 @@ async function PlayerStats({
 }: {
   params: Promise<{ name: string; tag: string }>
 }) {
+  
   const { name, tag } = await params
   const player = await getPlayer(name, tag)
   if (!player) notFound()
   // const success =await tryUpdatePlayer(name, tag);
 
-  const { seasons, formattedStats } = await getCachedStats(player.puuid)
+  const { seasons, stats } = await getCachedStats(player.puuid)
   return (
     <PlayerStatsClient
       player={player}
       seasons={seasons}
-      allStats={formattedStats}
+      allStats={stats}
     />
   )
 }

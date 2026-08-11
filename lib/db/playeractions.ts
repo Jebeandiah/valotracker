@@ -4,7 +4,7 @@ import { after } from 'next/server'
 
 import { db } from "@/lib/db/drizzle";
 import { eq, and, sql, ilike, asc } from 'drizzle-orm'
-import { players, matchPlayers,matches } from "@/lib/db/schema";
+import { players, matchPlayers,matches, aggregates } from "@/lib/db/schema";
 import { Account, getAccount, getMatchlist, Match } from "../valorant";
 import { AGENT_TO_ID, ID_TO_REGION, MAP_TO_ID, REGION_TO_ID , EPISODE_TO_ID} from "../valorantmappings";
 import {  revalidateTag, updateTag } from 'next/cache';
@@ -201,7 +201,7 @@ async function updatePlayerMatches(puuid: string, region: string, frontMatchId:s
       new_matches_count: newMatchesCount
       })
     .where(eq(players.puuid, puuid)).returning();
-    console.log("BUSTING WITH:", JSON.stringify(puuid))    
+    // console.log("BUSTING WITH:", JSON.stringify(puuid))    
     revalidateTag(puuid, {expire:0}) 
     // await getCachedStats(puuid);
     // revalidateTag(puuid, { expire: 0 })
@@ -299,6 +299,7 @@ async function updateMatch(match:Match) {
       if(!row) {
         return
       }
+
       for (const player of match.players) {
 
         // map Henrik fields to your schema
@@ -314,7 +315,41 @@ async function updateMatch(match:Match) {
           })
           .onConflictDoNothing()  // skip if match+player already exists
           .returning()            // returns the inserted row, or empty if skipped
+        if(result.length) {
+          const inserted = await db
+  .insert(aggregates)
+  .values({
+    season_id: EPISODE_TO_ID(match.metadata.season.short),
+    agent_id: AGENT_TO_ID[player.agent.name],
+    map_id: MAP_TO_ID[match.metadata.map.name],
+    d_wins: player.team_id==="Red" ? red_d_wins : blue_d_wins,
+    a_wins: player.team_id==="Red" ? red_a_wins : blue_a_wins,
+    d_played: player.team_id==="Red" ? red_d_wins+blue_a_wins : blue_d_wins+red_a_wins,
+    a_played: player.team_id==="Red" ? red_a_wins+blue_d_wins : blue_a_wins+red_d_wins,
+  })
+  .onConflictDoNothing().returning()  // skip if aggregate already exists
+  if(inserted.length===0) {
+  
+ await db
+    .update(aggregates)
+    .set({
+      d_wins: sql`${aggregates.d_wins} + ${player.team_id==="Red" ? red_d_wins : blue_d_wins}`,
+      a_wins: sql`${aggregates.a_wins} + ${player.team_id==="Red" ? red_a_wins : blue_a_wins}`,
+      d_played: sql`${aggregates.d_played} + ${player.team_id==="Red" ? red_d_wins+blue_a_wins : blue_d_wins+red_a_wins}`,
+      a_played: sql`${aggregates.a_played} + ${player.team_id==="Red" ? red_a_wins+blue_d_wins : blue_a_wins+red_d_wins}`,
+    }
+  ).where(and(
+      eq(aggregates.season_id, EPISODE_TO_ID(match.metadata.season.short)),
+      eq(aggregates.agent_id, AGENT_TO_ID[player.agent.name]),
+      eq(aggregates.map_id, MAP_TO_ID[match.metadata.map.name]),))
+      // revalidateTag('aggregates', {expire:0}) 
 
         }
+        else {
+          revalidateTag('aggregates', {expire:0}) 
+        }
+      }
 
+
+}
 }

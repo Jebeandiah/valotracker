@@ -52,6 +52,7 @@ export async function getAccount(name: string, tag: string) {
   return (await henrikFetch<Account>(`/valorant/v2/account/${name}/${tag}`)).data
   }
   catch (err) {
+    console.error(`getAccount error for ${name}#${tag}:`, err)
     return null;
   }
 }

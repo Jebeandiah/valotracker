@@ -34,3 +34,14 @@ export const matches = pgTable('matches', {
   red_a_wins: smallint('red_a_wins').notNull(),
   blue_a_wins: smallint('blue_a_wins').notNull(),
 })
+export const aggregates = pgTable('aggregates', {
+  season_id: smallint('season_id').notNull(),
+  agent_id: smallint('agent_id').notNull(),
+  map_id: smallint('map_id').notNull(),
+  d_wins: integer('d_wins').notNull(),
+  d_played: integer('d_played').notNull(),
+  a_wins: integer('a_wins').notNull(),
+  a_played: integer('a_played').notNull(),
+
+}, (table) => [primaryKey({ columns: [table.season_id, table.agent_id, table.map_id] })]);
+  
