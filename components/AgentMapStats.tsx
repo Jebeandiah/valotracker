@@ -38,7 +38,7 @@ function WinRateCell({
   return (
     <div className="grid grid-cols-[1fr_24px] sm:grid-cols-[1fr_34px] items-center gap-1 sm:gap-1 w-full min-w-0">
       {/* Bar + benchmark info container, placed before the number */}
-      <div className="flex flex-col gap-1.5 w-full min-w-0 relative pt-1.5">
+      <div className="flex flex-col gap-0.5 sm:gap-1 w-full min-w-0 relative pt-0.5 sm:pt-1.5">
         <div className="relative w-full h-1.5 sm:h-2">
           <div className="absolute inset-0 bg-zinc-800/80 rounded-full overflow-hidden">
             <div
@@ -63,7 +63,7 @@ function WinRateCell({
         </div>
 
         {benchmark !== null && (
-          <div className="flex items-center text-[8px] sm:text-[9px] font-mono leading-none truncate">
+          <div className="flex items-center text-[7px] sm:text-[9px] font-mono leading-none truncate">
             <span className={isOutperforming ? "text-zinc-300" : "text-zinc-500"}>
               par {benchmark}% ({isOutperforming ? "+" : ""}{delta})
             </span>
