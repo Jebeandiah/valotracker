@@ -22,11 +22,11 @@ function WinRateCell({
 
   if (value === null) {
     return (
-      <div className="flex items-center justify-between gap-1 w-full min-w-0">
-        <div className="flex-1 min-w-[15px] h-1.5 bg-zinc-900 rounded-full" />
-        <span className="text-zinc-600 text-xs font-bold font-mono w-[34px] sm:w-[42px] text-right flex-shrink-0">
+      <div className="grid grid-cols-[24px_1fr] sm:grid-cols-[34px_1fr] items-center gap-1 sm:gap-1 w-full min-w-0">
+        <span className="text-zinc-600 text-xs font-bold font-mono text-left flex-shrink-0">
           —
         </span>
+        <div className="w-full h-1.5 bg-zinc-900 rounded-full" />
       </div>
     )
   }
@@ -36,9 +36,14 @@ function WinRateCell({
   const isOutperforming = delta !== null && delta >= 0
 
   return (
-    <div className="flex items-center justify-between gap-1.5 w-full min-w-0">
-      {/* Flexible progress bar + benchmark info container with extra top padding for the triangle tick */}
-      <div className="flex flex-col gap-1.5 flex-1 min-w-[15px] relative pt-1.5">
+    <div className="grid grid-cols-[24px_1fr] sm:grid-cols-[34px_1fr] items-center gap-1 sm:gap-1 w-full min-w-0">
+      {/* Individual win rate placed on the left, tight to its bar */}
+      <span className={`text-[11px] sm:text-base font-extrabold font-mono text-left flex-shrink-0 leading-none ${valueColor}`}>
+        {value}%
+      </span>
+
+      {/* Flexible progress bar + benchmark info container */}
+      <div className="flex flex-col gap-1.5 w-full min-w-0 relative pt-1.5">
         <div className="relative w-full h-1.5 sm:h-2">
           <div className="absolute inset-0 bg-zinc-800/80 rounded-full overflow-hidden">
             <div
@@ -46,11 +51,11 @@ function WinRateCell({
               style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
             />
           </div>
-          
+
           {benchmark !== null && (
             <div
               className="absolute top-[-6px] z-10 w-0 h-0"
-              style={{ 
+              style={{
                 left: `${Math.max(0, Math.min(100, benchmark))}%`,
                 transform: "translateX(-50%)",
                 borderLeft: "4px solid transparent",
@@ -70,11 +75,6 @@ function WinRateCell({
           </div>
         )}
       </div>
-
-      {/* Larger individual win rate neatly aligned on the right with minimized padding */}
-      <span className={`text-xs sm:text-base font-extrabold font-mono w-[34px] sm:w-[42px] text-right flex-shrink-0 ${valueColor}`}>
-        {value}%
-      </span>
     </div>
   )
 }
@@ -88,7 +88,7 @@ function AgentRow({ agent }: { agent: AgentStat }) {
   const totalGames = agent.games
 
   return (
-    <div className="grid grid-cols-[95px_1fr_1fr] sm:grid-cols-[140px_1fr_1fr] items-center px-1.5 sm:px-4 py-2 hover:bg-zinc-900/30 rounded border border-transparent hover:border-zinc-800/30 transition-colors gap-1.5 sm:gap-4">
+    <div className="grid grid-cols-[95px_1fr_1fr] sm:grid-cols-[140px_1fr_1fr] items-center pl-1.5 sm:pl-4 pr-1.5 sm:pr-4 py-2 hover:bg-zinc-900/30 rounded border border-transparent hover:border-zinc-800/30 transition-colors">
       <div className="relative h-5 flex items-center text-xs font-medium text-zinc-400 min-w-0">
         <div className="absolute left-[10px] sm:left-[18px] flex items-baseline gap-1 truncate border-l border-zinc-800 pl-1.5 sm:pl-2 pr-1 w-[calc(100%-10px)] sm:w-[calc(100%-20px)]">
           <span className="truncate text-[11px] sm:text-xs">{agentName}</span>
@@ -96,11 +96,11 @@ function AgentRow({ agent }: { agent: AgentStat }) {
         </div>
       </div>
 
-      <div className="min-w-0 w-full">
+      <div className="min-w-0 w-full pl-1 sm:pl-2">
         <WinRateCell value={atkValue} benchmark={atkBenchmark} side="atk" />
       </div>
 
-      <div className="min-w-0 w-full">
+      <div className="min-w-0 w-full pl-6 sm:pl-8">
         <WinRateCell value={defValue} benchmark={defBenchmark} side="def" />
       </div>
     </div>
@@ -119,7 +119,7 @@ function MapGroupSection({ group }: { group: MapGroup }) {
     <div className="border border-zinc-800/60 rounded-lg bg-zinc-900/10 overflow-hidden shadow-sm">
       <div
         onClick={() => setIsOpen(!isOpen)}
-        className="grid grid-cols-[95px_1fr_1fr] sm:grid-cols-[140px_1fr_1fr] items-center px-1.5 sm:px-4 py-3 bg-zinc-900/40 hover:bg-zinc-900/70 transition-colors cursor-pointer select-none gap-1.5 sm:gap-4"
+        className="grid grid-cols-[95px_1fr_1fr] sm:grid-cols-[140px_1fr_1fr] items-center pl-1.5 sm:pl-4 pr-1.5 sm:pr-4 py-3 bg-zinc-900/40 hover:bg-zinc-900/70 transition-colors cursor-pointer select-none"
       >
         <div className="flex items-center min-w-0 relative h-full">
           <span
@@ -135,11 +135,11 @@ function MapGroupSection({ group }: { group: MapGroup }) {
           </div>
         </div>
 
-        <div className="min-w-0 w-full">
+        <div className="min-w-0 w-full pl-1 sm:pl-2">
           <WinRateCell value={atkValue} benchmark={atkBenchmark} side="atk" />
         </div>
 
-        <div className="min-w-0 w-full">
+        <div className="min-w-0 w-full pl-6 sm:pl-8">
           <WinRateCell value={defValue} benchmark={defBenchmark} side="def" />
         </div>
       </div>
@@ -178,10 +178,10 @@ export default function AgentMapStats({ mapGroups }: { mapGroups: MapGroup[] }) 
         </div>
       </div>
 
-      <div className="grid grid-cols-[95px_1fr_1fr] sm:grid-cols-[140px_1fr_1fr] items-center text-zinc-500 text-[9px] sm:text-[10px] uppercase tracking-wider px-1.5 sm:px-4 mb-1 font-bold gap-1.5 sm:gap-4">
+      <div className="grid grid-cols-[95px_1fr_1fr] sm:grid-cols-[140px_1fr_1fr] items-center text-zinc-500 text-[9px] sm:text-[10px] uppercase tracking-wider pl-1.5 sm:pl-4 pr-1.5 sm:pr-4 mb-1 font-bold">
         <div className="pl-0">Map / Agent</div>
-        <div className="text-left">Atk Win Rate</div>
-        <div className="text-left">Def Win Rate</div>
+        <div className="text-left pl-1 sm:pl-2">Atk Win Rate</div>
+        <div className="text-left pl-6 sm:pl-8">Def Win Rate</div>
       </div>
 
       <div className="space-y-2">
