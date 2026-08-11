@@ -22,9 +22,9 @@ function WinRateCell({
 
   if (value === null) {
     return (
-      <div className="flex items-center gap-3 w-full min-w-0">
-        <div className="flex-1 min-w-[30px] max-w-[260px] h-2 bg-zinc-900 rounded-full" />
-        <span className="text-zinc-600 text-sm sm:text-base font-bold font-mono w-[52px] sm:w-[60px] text-left flex-shrink-0">
+      <div className="flex items-center justify-between gap-1 w-full min-w-0">
+        <div className="flex-1 min-w-[15px] h-1.5 bg-zinc-900 rounded-full" />
+        <span className="text-zinc-600 text-xs font-bold font-mono w-[34px] sm:w-[42px] text-right flex-shrink-0">
           —
         </span>
       </div>
@@ -36,10 +36,10 @@ function WinRateCell({
   const isOutperforming = delta !== null && delta >= 0
 
   return (
-    <div className="flex items-center gap-3 w-full min-w-0">
-      {/* Stacked progress bar + benchmark info on the left */}
-      <div className="flex flex-col gap-1 flex-1 min-w-[30px] max-w-[260px]">
-        <div className="relative w-full h-2">
+    <div className="flex items-center justify-between gap-1.5 w-full min-w-0">
+      {/* Flexible progress bar + benchmark info container with extra top padding for the triangle tick */}
+      <div className="flex flex-col gap-1.5 flex-1 min-w-[15px] relative pt-1.5">
+        <div className="relative w-full h-1.5 sm:h-2">
           <div className="absolute inset-0 bg-zinc-800/80 rounded-full overflow-hidden">
             <div
               className={`h-full ${barColor} opacity-85`}
@@ -49,10 +49,13 @@ function WinRateCell({
           
           {benchmark !== null && (
             <div
-              className="absolute top-[-2px] h-[calc(100%+4px)] w-[2px] bg-white rounded-sm z-10"
+              className="absolute top-[-6px] z-10 w-0 h-0"
               style={{ 
                 left: `${Math.max(0, Math.min(100, benchmark))}%`,
-                transform: "translateX(-50%)"
+                transform: "translateX(-50%)",
+                borderLeft: "4px solid transparent",
+                borderRight: "4px solid transparent",
+                borderTop: "5px solid white"
               }}
               title={`Benchmark avg: ${benchmark}%`}
             />
@@ -60,7 +63,7 @@ function WinRateCell({
         </div>
 
         {benchmark !== null && (
-          <div className="flex items-center text-[9px] font-mono leading-none">
+          <div className="flex items-center text-[8px] sm:text-[9px] font-mono leading-none truncate">
             <span className={isOutperforming ? "text-zinc-300" : "text-zinc-500"}>
               par {benchmark}% ({isOutperforming ? "+" : ""}{delta})
             </span>
@@ -68,8 +71,8 @@ function WinRateCell({
         )}
       </div>
 
-      {/* Larger individual win rate vertically centered on the right */}
-      <span className={`text-sm sm:text-base font-extrabold font-mono w-[52px] sm:w-[60px] text-left flex-shrink-0 ${valueColor}`}>
+      {/* Larger individual win rate neatly aligned on the right with minimized padding */}
+      <span className={`text-xs sm:text-base font-extrabold font-mono w-[34px] sm:w-[42px] text-right flex-shrink-0 ${valueColor}`}>
         {value}%
       </span>
     </div>
@@ -85,11 +88,11 @@ function AgentRow({ agent }: { agent: AgentStat }) {
   const totalGames = agent.games
 
   return (
-    <div className="grid grid-cols-[120px_1fr_1fr] sm:grid-cols-[140px_1fr_1fr] items-center px-2 sm:px-4 py-2 hover:bg-zinc-900/30 rounded border border-transparent hover:border-zinc-800/30 transition-colors gap-4 sm:gap-8">
+    <div className="grid grid-cols-[95px_1fr_1fr] sm:grid-cols-[140px_1fr_1fr] items-center px-1.5 sm:px-4 py-2 hover:bg-zinc-900/30 rounded border border-transparent hover:border-zinc-800/30 transition-colors gap-1.5 sm:gap-4">
       <div className="relative h-5 flex items-center text-xs font-medium text-zinc-400 min-w-0">
-        <div className="absolute left-[18px] flex items-baseline gap-1.5 truncate border-l border-zinc-800 pl-2 pr-1 w-[calc(100%-20px)]">
-          <span className="truncate">{agentName}</span>
-          <span className="text-[10px] text-zinc-600 font-normal flex-shrink-0">({totalGames})</span>
+        <div className="absolute left-[10px] sm:left-[18px] flex items-baseline gap-1 truncate border-l border-zinc-800 pl-1.5 sm:pl-2 pr-1 w-[calc(100%-10px)] sm:w-[calc(100%-20px)]">
+          <span className="truncate text-[11px] sm:text-xs">{agentName}</span>
+          <span className="text-[9px] sm:text-[10px] text-zinc-600 font-normal flex-shrink-0">({totalGames})</span>
         </div>
       </div>
 
@@ -116,19 +119,19 @@ function MapGroupSection({ group }: { group: MapGroup }) {
     <div className="border border-zinc-800/60 rounded-lg bg-zinc-900/10 overflow-hidden shadow-sm">
       <div
         onClick={() => setIsOpen(!isOpen)}
-        className="grid grid-cols-[120px_1fr_1fr] sm:grid-cols-[140px_1fr_1fr] items-center px-2 sm:px-4 py-3 bg-zinc-900/40 hover:bg-zinc-900/70 transition-colors cursor-pointer select-none gap-4 sm:gap-8"
+        className="grid grid-cols-[95px_1fr_1fr] sm:grid-cols-[140px_1fr_1fr] items-center px-1.5 sm:px-4 py-3 bg-zinc-900/40 hover:bg-zinc-900/70 transition-colors cursor-pointer select-none gap-1.5 sm:gap-4"
       >
         <div className="flex items-center min-w-0 relative h-full">
           <span
-            className={`text-zinc-500 text-[9px] w-3 transition-transform duration-200 flex-shrink-0 ${
+            className={`text-zinc-500 text-[9px] w-2.5 sm:w-3 transition-transform duration-200 flex-shrink-0 ${
               isOpen ? "rotate-90" : ""
             }`}
           >
             ▶
           </span>
-          <div className="flex items-baseline gap-1.5 min-w-0 truncate ml-1.5 pr-1">
-            <span className="text-xs sm:text-sm font-bold text-zinc-200 truncate">{group.map_name}</span>
-            <span className="text-[10px] text-zinc-500 font-medium flex-shrink-0">({totalGames})</span>
+          <div className="flex items-baseline gap-1 sm:gap-1.5 min-w-0 truncate ml-1 pr-1">
+            <span className="text-[11px] sm:text-sm font-bold text-zinc-200 truncate">{group.map_name}</span>
+            <span className="text-[9px] sm:text-[10px] text-zinc-500 font-medium flex-shrink-0">({totalGames})</span>
           </div>
         </div>
 
@@ -175,8 +178,8 @@ export default function AgentMapStats({ mapGroups }: { mapGroups: MapGroup[] }) 
         </div>
       </div>
 
-      <div className="grid grid-cols-[120px_1fr_1fr] sm:grid-cols-[140px_1fr_1fr] items-center text-zinc-500 text-[9px] sm:text-[10px] uppercase tracking-wider px-2 sm:px-4 mb-1 font-bold gap-4 sm:gap-8">
-        <div className="pl-[0px]">Map / Agent (Games)</div>
+      <div className="grid grid-cols-[95px_1fr_1fr] sm:grid-cols-[140px_1fr_1fr] items-center text-zinc-500 text-[9px] sm:text-[10px] uppercase tracking-wider px-1.5 sm:px-4 mb-1 font-bold gap-1.5 sm:gap-4">
+        <div className="pl-0">Map / Agent</div>
         <div className="text-left">Atk Win Rate</div>
         <div className="text-left">Def Win Rate</div>
       </div>
