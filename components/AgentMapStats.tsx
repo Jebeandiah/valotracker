@@ -38,10 +38,13 @@ function WinRateCell({
   return (
     <div className="grid grid-cols-[24px_1fr] sm:grid-cols-[34px_1fr] items-center gap-1 sm:gap-1 w-full min-w-0">
       {/* Individual win rate placed in front of its bar */}
-      <span className={`text-[11px] sm:text-base font-extrabold font-mono text-left flex-shrink-0 leading-none ${valueColor}`}>
-        {value}%
-      </span>
-
+<span
+  className={`${
+    value === 100 ? "text-[9px] sm:text-xs" : "text-[11px] sm:text-base"
+  } font-extrabold font-mono text-left flex-shrink-0 leading-none ${valueColor}`}
+>
+  {value}%
+</span>
       {/* Bar + benchmark info container */}
       <div className="flex flex-col gap-0.5 sm:gap-1 w-full min-w-0 relative pt-0.5 sm:pt-1.5">
         <div className="relative w-full h-1.5 sm:h-2">
@@ -88,7 +91,7 @@ function AgentRow({ agent }: { agent: AgentStat }) {
   const totalGames = agent.games
 
   return (
-    <div className="grid grid-cols-[95px_1fr_20px_1fr] sm:grid-cols-[140px_1fr_28px_1fr] items-center gap-1 sm:gap-2 pl-1.5 sm:pl-4 pr-1.5 sm:pr-4 py-0.5 sm:py-1 hover:bg-zinc-900/30 rounded border border-transparent hover:border-zinc-800/30 transition-colors">
+    <div className="grid grid-cols-[100px_1fr_20px_1fr] sm:grid-cols-[140px_1fr_28px_1fr] items-center gap-1 sm:gap-2 pl-1.5 sm:pl-4 pr-1.5 sm:pr-4 py-0.5 sm:py-1 hover:bg-zinc-900/30 rounded border border-transparent hover:border-zinc-800/30 transition-colors">
       <div className="relative h-5 flex items-center text-xs font-medium text-zinc-400 min-w-0">
         <div className="absolute left-[10px] sm:left-[18px] flex items-baseline gap-1 truncate border-l border-zinc-800 pl-1.5 sm:pl-2 pr-1 w-[calc(100%-10px)] sm:w-[calc(100%-20px)]">
           <span className="truncate text-[11px] sm:text-xs">{agentName}</span>
@@ -122,7 +125,7 @@ function MapGroupSection({ group }: { group: MapGroup }) {
     <div className="border border-zinc-800/60 rounded-lg bg-zinc-900/10 overflow-hidden shadow-sm">
       <div
         onClick={() => setIsOpen(!isOpen)}
-        className="grid grid-cols-[95px_1fr_20px_1fr] sm:grid-cols-[140px_1fr_28px_1fr] items-center gap-1 sm:gap-2 pl-1.5 sm:pl-4 pr-1.5 sm:pr-4 py-1.5 sm:py-2 bg-zinc-900/40 hover:bg-zinc-900/70 transition-colors cursor-pointer select-none"
+        className="grid grid-cols-[100px_1fr_20px_1fr] sm:grid-cols-[140px_1fr_28px_1fr] items-center gap-1 sm:gap-2 pl-1.5 sm:pl-4 pr-1.5 sm:pr-4 py-1.5 sm:py-2 bg-zinc-900/40 hover:bg-zinc-900/70 transition-colors cursor-pointer select-none"
       >
         <div className="flex items-center min-w-0 relative h-full">
           <span
@@ -184,7 +187,7 @@ export default function AgentMapStats({ mapGroups }: { mapGroups: MapGroup[] }) 
         </div>
       </div>
 
-      <div className="grid grid-cols-[95px_1fr_20px_1fr] sm:grid-cols-[140px_1fr_28px_1fr] items-center gap-1 sm:gap-2 text-zinc-500 text-[9px] sm:text-[10px] uppercase tracking-wider pl-1.5 sm:pl-4 pr-1.5 sm:pr-4 mb-1 font-bold">
+      <div className="grid grid-cols-[100px_1fr_20px_1fr] sm:grid-cols-[140px_1fr_28px_1fr] items-center gap-1 sm:gap-2 text-zinc-500 text-[9px] sm:text-[10px] uppercase tracking-wider pl-1.5 sm:pl-4 pr-1.5 sm:pr-4 mb-1 font-bold">
         <div className="pl-0">Map / Agent</div>
         <div className="text-left">Atk Win Rate</div>
         <div aria-hidden="true" />
