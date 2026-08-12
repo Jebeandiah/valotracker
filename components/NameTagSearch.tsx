@@ -99,7 +99,7 @@ export function NameTagSearch() {
           <div className="flex flex-col gap-1 sm:w-20">
             <label
               htmlFor="tag-input"
-              className="text-zinc-500 text-[9px] sm:text-[10px] uppercase tracking-wider font-bold text-center sm:text-left"
+              className="text-zinc-500 text-[9px] sm:text-[10px] uppercase tracking-wider font-bold text-left sm:text-left"
             >
               Tag
             </label>
