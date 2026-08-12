@@ -16,12 +16,11 @@ import { getCachedStats } from '../playerstats/statscache';
 
 
 export async function updateAllStalePlayers() {
-  console.log("[Bulk Update] Fetching list of players last updated over 25 days ago...");
+  console.log("[Bulk Update] Fetching stale and interrupted players...");
 
   try {
-    // 1. Get the list of stale player keys using the original query structure (oldest first)
-    // We only select the identifier (puuid) so we don't hold wide table locks or operate on stale states
-    const candidatePlayers = await db
+    // 1a. Players interrupted mid-update: locked (pickup_index !== 0) but stuck for 5+ min
+    const interruptedPlayers = await db
       .select({
         puuid: players.puuid,
         name: players.name,
@@ -29,61 +28,95 @@ export async function updateAllStalePlayers() {
       })
       .from(players)
       .where(
-        // Only pull candidates that aren't locked right now
-          sql`${players.last_updated} < NOW() - INTERVAL '25 days'`
-        
+        and(
+          sql`${players.last_updated} < NOW() - INTERVAL '5 minutes'`,
+          sql`${players.pickup_index} != 0`
+        )
       )
-      .orderBy(asc(players.last_updated)); // Strict oldest to newest processing intent
+      .orderBy(asc(players.last_updated));
 
-    if (candidatePlayers.length === 0) {
-      console.log("[Bulk Update] No stale players found matching the criteria.");
+    // 1b. Normal stale players: untouched for 25+ days
+    const stalePlayers = await db
+      .select({
+        puuid: players.puuid,
+        name: players.name,
+        tag: players.tag,
+      })
+      .from(players)
+      .where(
+        sql`${players.last_updated} < NOW() - INTERVAL '25 days'`
+      )
+      .orderBy(asc(players.last_updated));
+
+    console.log(
+      `[Bulk Update] Found ${interruptedPlayers.length} interrupted and ${stalePlayers.length} stale candidates.`
+    );
+
+    if (interruptedPlayers.length === 0 && stalePlayers.length === 0) {
+      console.log("[Bulk Update] No candidates found matching the criteria.");
       return;
     }
 
-    console.log(`[Bulk Update] Found ${candidatePlayers.length} candidate profiles. Commencing targeted sequential locking...`);
+    // Process interrupted players first (they're mid-flight, resuming them is cheap and unblocks pickup_index)
+    const candidateSets = [
+      { label: "interrupted", players: interruptedPlayers },
+      { label: "stale", players: stalePlayers },
+    ];
+
     let processedCount = 0;
+    let totalCandidates = interruptedPlayers.length + stalePlayers.length;
 
-    // 2. Go through the candidates sequentially and attempt to lock them one by one
-    for (const candidate of candidatePlayers) {
-      try {
-        // Attempt an atomic lock strictly on this player's row
-        const [lockedPlayer] = await db
-          .update(players)
-          .set({
-            is_updating: true,
-            last_updated: new Date(), // Push timestamp forward immediately so other bulk/cron intervals don't target it
-          })
-          .where(
-            and(
-              eq(players.puuid, candidate.puuid),
-               sql`${players.last_updated} < NOW() - INTERVAL '25 days'`
-                // Crucial: ensures another worker hasn't locked them since step 1
-            )
-          )
-          .returning();
+    for (const { label, players: candidatePlayers } of candidateSets) {
+      if (candidatePlayers.length === 0) continue;
 
-        // Race condition mitigation: if lockedPlayer is undefined, someone else won the lock or 
-        // a frontend polling trigger kicked off an update for them. Skip cleanly.
-        if (!lockedPlayer) {
-          console.log(`[Bulk Update] Skipping ${candidate.name}#${candidate.tag} (Row locked by another process).`);
-          continue;
+      console.log(`[Bulk Update] Processing ${candidatePlayers.length} ${label} candidates...`);
+
+      for (const candidate of candidatePlayers) {
+        try {
+          // Atomic lock, re-checking the same condition that qualified this candidate
+          // so we don't race against another worker that already picked it up
+          const lockCondition =
+            label === "interrupted"
+              ? and(
+                  eq(players.puuid, candidate.puuid),
+                  sql`${players.last_updated} < NOW() - INTERVAL '5 minutes'`,
+                  sql`${players.pickup_index} != 0`
+                )
+              : and(
+                  eq(players.puuid, candidate.puuid),
+                  sql`${players.last_updated} < NOW() - INTERVAL '25 days'`
+                );
+
+          const [lockedPlayer] = await db
+            .update(players)
+            .set({
+              is_updating: true,
+              last_updated: new Date(), // Push timestamp forward immediately so other bulk/cron intervals don't target it
+            })
+            .where(lockCondition)
+            .returning();
+
+          if (!lockedPlayer) {
+            console.log(`[Bulk Update] Skipping ${candidate.name}#${candidate.tag} (Row locked by another process).`);
+            continue;
+          }
+
+          console.log(
+            `[Bulk Update] Safely locked & processing (${label}): ${lockedPlayer.name}#${lockedPlayer.tag}`
+          );
+
+          await updateExistingPlayerMatches(lockedPlayer, new Date());
+          processedCount++;
+
+        } catch (playerErr) {
+          console.error(`[Bulk Update] Processing error for ${candidate.name}#${candidate.tag}:`, playerErr);
+
+          // RECOVERY: Unlock this single row if the core fetch process fails or errors out
         }
-
-        console.log(`[Bulk Update] Safely locked & processing individual: ${lockedPlayer.name}#${lockedPlayer.tag}`);
-        
-        // 3. Execute the player data update action safely isolated
-        await updateExistingPlayerMatches(lockedPlayer, new Date());
-        processedCount++;
-
-      } catch (playerErr) {
-        console.error(`[Bulk Update] Processing error for ${candidate.name}#${candidate.tag}:`, playerErr);
-        
-        // RECOVERY: Unlock this single row if the core fetch process fails or errors out
-       
       }
     }
 
-    console.log(`[Bulk Update] Batch sequence complete. Handled ${processedCount} out of ${candidatePlayers.length} candidates.`);
+    console.log(`[Bulk Update] Batch sequence complete. Handled ${processedCount} out of ${totalCandidates} candidates.`);
   } catch (globalErr) {
     console.error("[Bulk Update] Batch loop runtime exception:", globalErr);
   }

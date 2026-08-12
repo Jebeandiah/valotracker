@@ -1,7 +1,7 @@
 "use server"
 
 
-import { cacheTag } from 'next/cache';
+import { cacheTag, cacheLife } from 'next/cache';
 import { db } from '../db/drizzle';
 import { matchPlayers, matches, aggregates } from '../db/schema'
 import { eq, sql,  and, desc} from "drizzle-orm"
@@ -47,6 +47,12 @@ async function getCachedAggregates() {
   "use cache"
 
   cacheTag("aggregates")
+  cacheLife({
+    stale: 60 * 60 * 24 * 2,      // 48h — client/router-cache treats it as fresh, no request even hits the server
+    revalidate: 60 * 60 * 24 * 2, // 48h — server-side: after this, next request triggers a background refresh
+    expire: 60 * 60 * 24 * 7,     // hard ceiling — beyond this it's never served stale, always blocks for fresh data
+  })
+
   const rawAggregates = await db
     .select({
       season_id: aggregates.season_id, 

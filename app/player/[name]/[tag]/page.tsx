@@ -19,7 +19,7 @@ export default async function PlayerPage({
 }) {
   return (
     <div className="bg-zinc-950 min-h-screen">
-      <div className="max-w-2xl mx-auto px-6 py-8">
+      <div className="max-w-2xl mx-auto px-6 py-6">
         <Suspense fallback={<div>Loading...</div>}>
           <PlayerStats params={params} />
         </Suspense>
