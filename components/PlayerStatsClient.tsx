@@ -75,7 +75,7 @@ export default function PlayerStatsClient({
   seasons,
   allStats,
 }: PlayerStatsClientProps) {
-  usePlayerPolling(player.puuid);
+  const { isPolling } = usePlayerPolling(player.puuid);
   const [selectedSeasons, setSelectedSeasons] = useState<number[]>(
     seasons.length > 0 ? [seasons[0]] : []
   );
@@ -96,17 +96,29 @@ export default function PlayerStatsClient({
 // );
   return (
     <>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
-        <h1 className="text-zinc-100 text-2xl font-bold font-mono truncate">
-          {`${player.name}#${player.tag}`}
-        </h1>
+<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
+  <div className="flex items-center gap-4 min-w-0">
+    <h1 className="text-zinc-100 text-2xl font-bold font-mono truncate">
+      {`${player.name}#${player.tag}`}
+    </h1>
 
-        <SeasonSelect
-          options={seasons}
-          selected={selectedSeasons}
-          onChange={setSelectedSeasons}
-        />
-      </div>
+    {isPolling && (
+      <span className="flex items-center gap-1 text-xs font-normal text-zinc-400 shrink-0 animate-pulse">
+        <span className="h-2 w-2 rounded-full bg-emerald-400 " />
+        updating...
+      </span>
+    ) || ( <span className="flex items-center gap-1 text-xs font-normal text-zinc-400 shrink-0">
+      
+        up-to-date
+      </span>)}
+  </div>
+
+  <SeasonSelect
+    options={seasons}
+    selected={selectedSeasons}
+    onChange={setSelectedSeasons}
+  />
+</div>
 
       <AgentMapStats mapGroups={filteredStats} />
     </>

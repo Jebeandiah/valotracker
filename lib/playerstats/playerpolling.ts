@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { invalidatePlayerCache } from './statscache'
 
@@ -9,7 +9,8 @@ export function usePlayerPolling(
 ) {
   const router = useRouter();
   const lastCount = useRef(0);
-  const isFirstRef = useRef(true); 
+  const isFirstRef = useRef(true);
+  const [isPolling, setIsPolling] = useState(true); // assume running until proven otherwise
 
   useEffect(() => {
     // SSR Guard: Ensure this only triggers in the client browser environment
@@ -17,6 +18,8 @@ export function usePlayerPolling(
 
     let stopped = false;
     let interval: NodeJS.Timeout;
+
+    setIsPolling(true);
 
     async function poll() {
       if (stopped) return;
@@ -46,6 +49,7 @@ export function usePlayerPolling(
         // Stop polling completely once the server signals updates are finished.
         if (!data.isUpdating) {
           clearInterval(interval);
+          if (!stopped) setIsPolling(false);
         }
       } catch (err) {
         console.error("Polling error:", err);
@@ -62,4 +66,6 @@ export function usePlayerPolling(
       clearInterval(interval);
     };
   }, [puuid, router]);
+
+  return { isPolling };
 }
