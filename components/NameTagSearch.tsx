@@ -82,7 +82,7 @@ export function NameTagSearch() {
               onChange={(e) => setName(e.target.value)}
               onKeyDown={handleNameKeyDown}
               placeholder="Name"
-              autoComplete="on"
+              autoComplete="off"
               className="w-full px-2.5 sm:px-4 py-2 bg-zinc-800 border border-zinc-700 rounded text-zinc-50 placeholder-zinc-400 focus:outline-none focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400 text-xs sm:text-sm font-medium transition-colors"
             />
           </div>
@@ -111,7 +111,7 @@ export function NameTagSearch() {
               onChange={(e) => setTag(e.target.value)}
               placeholder="Tag"
               maxLength={5}
-              autoComplete="on"
+              autoComplete="off"
               className="w-full px-2 sm:px-3 py-2 bg-zinc-800 border border-zinc-700 rounded text-zinc-50 placeholder-zinc-400 focus:outline-none focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400 text-xs sm:text-sm font-medium transition-colors text-left sm:text-left"
             />
           </div>
