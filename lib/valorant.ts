@@ -7,37 +7,52 @@ interface HenrikResponse<T> {
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
-let requestQueue = Promise.resolve()
+let requestQueue: Promise<void> = Promise.resolve()
 
 async function henrikFetch<T>(path: string, timeoutStart = new Date()): Promise<HenrikResponse<T>> {
-  // chain onto the existing queue — waits for previous request to finish
-  const result = await (requestQueue = requestQueue.then(async () => {
-    while (true) {
-      if(Date.now() - timeoutStart.getTime() >= 4 * 60 * 1000) {
-        throw new Error('Jeb: function timeout')
-      }
-// inside henrikFetch:
-      const res = await fetch(`${BASE_URL}${path}`, {
-        headers: { Authorization: API_KEY },
-        next: { revalidate: 0 }
-      })
+  // Each call gets its own outcome slot. We chain a step onto the shared
+  // queue that NEVER rejects (it catches internally and stores the error),
+  // so one failing/404 request can never poison every request after it.
+  let outcome: { ok: true; value: HenrikResponse<T> } | { ok: false; error: unknown }
 
-      if (res.status === 429) {
-        
-        console.log(`Rate limited, waiting `)
-        await sleep(3000)
-        continue
-      }
+  const thisStep = requestQueue.then(async () => {
+    try {
+      while (true) {
+        if (Date.now() - timeoutStart.getTime() >= 4 * 60 * 1000) {
+          throw new Error('Jeb: function timeout')
+        }
 
-      if (!res.ok) {
-        throw new Error(`Henrik API error: ${res.status} on ${path}`)
-      }
+        const res = await fetch(`${BASE_URL}${path}`, {
+          headers: { Authorization: API_KEY },
+          next: { revalidate: 0 }
+        })
 
-      return res.json()
+        if (res.status === 429) {
+          console.log(`Rate limited, waiting `)
+          await sleep(3000)
+          continue
+        }
+
+        if (!res.ok) {
+          throw new Error(`Henrik API error: ${res.status} on ${path}`)
+        }
+
+        outcome = { ok: true, value: await res.json() }
+        return
+      }
+    } catch (error) {
+      outcome = { ok: false, error }
     }
-  }))
+  })
 
-  return result
+  // requestQueue itself never becomes a rejected promise, so future calls
+  // always get to run their own fetch, regardless of past failures.
+  requestQueue = thisStep
+
+  await thisStep
+
+  if (!outcome!.ok) throw outcome!.error
+  return outcome!.value
 }
 
 // ---- exports ----
@@ -49,7 +64,7 @@ export interface Account {
 }
 export async function getAccount(name: string, tag: string) {
   try {
-  return (await henrikFetch<Account>(`/valorant/v2/account/${name}/${tag}`)).data
+    return (await henrikFetch<Account>(`/valorant/v2/account/${name}/${tag}`)).data
   }
   catch (err) {
     console.error(`getAccount error for ${name}#${tag}:`, err)
@@ -82,7 +97,7 @@ export interface Match {
     winning_team: string
   }[]
 }
-export async function getMatchlist(puuid: string, region: string, start: number,timeoutStart: Date, size: number = 10) {
+export async function getMatchlist(puuid: string, region: string, start: number, timeoutStart: Date, size: number = 10) {
   while (true) {
     try {
       const res = await henrikFetch<Match[]>(
