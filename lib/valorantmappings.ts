@@ -76,6 +76,7 @@ export const AGENT_TO_ID: Record<string, number> = {
   'Miks':      27,
   'Waylay':     28,
   'Veto':       29,
+  'Hush':     30
 }
 
 // reverse map — generated automatically so you don't maintain two lists
